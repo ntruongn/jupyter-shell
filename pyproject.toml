@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=65"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "iec-jupyter-shell"
+version = "0.2.1"
+requires-python = ">=3.10"
+dependencies = ["websockets>=16,<17"]
+
+[project.scripts]
+jupyter-shell = "jupyter_shell:main"
+
+[tool.setuptools]
+py-modules = ["jupyter_shell"]
