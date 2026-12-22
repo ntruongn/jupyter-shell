@@ -9,6 +9,7 @@ import ipaddress
 import json
 import os
 import shutil
+import socket
 import sys
 from contextlib import contextmanager
 from urllib.error import HTTPError
@@ -24,21 +25,33 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def base_url(url, allow_http_lan=False):
+def server_urls(url, allow_http_lan=False):
     u = urlsplit(url.strip())
     if not u.hostname or u.username is not None or u.query or u.fragment or '\\' in url:
         raise ValueError("Use the server URL without credentials, query or fragment.")
+    endpoint = u.netloc
     if u.scheme != "https" and not (u.scheme == "http" and u.hostname in
                                     ("localhost", "127.0.0.1", "::1")):
         if u.scheme != "http" or not allow_http_lan:
             raise ValueError("HTTPS required. For trusted private IPv4 only, use --allow-http-lan.")
-        addr = ipaddress.IPv4Address(u.hostname)
-        if not any(addr in ipaddress.ip_network(net) for net in
-                   ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
+        # Pin both transports to the checked address, keeping the original Host.
+        try:
+            records = socket.getaddrinfo(u.hostname, u.port, socket.AF_INET, socket.SOCK_STREAM)
+        except socket.gaierror as err:
+            raise ValueError(f"Cannot resolve {u.hostname} to IPv4: {err}") from err
+        addresses = [ipaddress.IPv4Address(record[4][0]) for record in records]
+        networks = [ipaddress.ip_network(net) for net in
+                    ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
+        if not addresses or not all(any(addr in net for net in networks) for addr in addresses):
             raise ValueError("HTTP only allowed for private LAN addresses.")
+        endpoint = str(addresses[0]) + (f":{u.port}" if u.port is not None else "")
         print("Warning: HTTP and WS send token and terminal traffic unencrypted.", file=sys.stderr)
     path = u.path.rstrip('/').removesuffix('/lab')
-    return f"{u.scheme}://{u.netloc}{path}"
+    return f"{u.scheme}://{u.netloc}{path}", f"{u.scheme}://{endpoint}{path}"
+
+
+def base_url(url, allow_http_lan=False):
+    return server_urls(url, allow_http_lan)[0]
 
 
 @contextmanager
@@ -182,7 +195,7 @@ def run():
         if not cmd:
             parser.error('missing command')
         args.command = cmd[0] if len(cmd) == 1 else shlex.join(cmd)
-    base = base_url(args.url or input('Jupyter URL: '), args.allow_http_lan)
+    base, endpoint = server_urls(args.url or input('Jupyter URL: '), args.allow_http_lan)
     direct = base.startswith('http://')
     opener = build_opener(NoRedirect(), *([ProxyHandler({})] if direct else []))
     if not (args.command is not None or args.list) and not (sys.stdin.isatty() and sys.stdout.isatty()):
@@ -191,11 +204,13 @@ def run():
     if not token.strip():
         raise ValueError('An API token is required.')
     headers = {'Authorization': 'token ' + token.strip()}
+    server = urlsplit(base)
+    http_headers = {**headers, 'Host': server.netloc} if direct else headers
     if args.attach:
         name = args.attach
     else:
-        req = Request(base + '/api/terminals', data=None if args.list else b'{}',
-                      headers={**headers, 'Content-Type': 'application/json'})
+        req = Request(endpoint + '/api/terminals', data=None if args.list else b'{}',
+                      headers={**http_headers, 'Content-Type': 'application/json'})
         with opener.open(req, timeout=15) as response:
             result = json.load(response)
         if args.list:
@@ -206,15 +221,20 @@ def run():
         print(f'Terminal {name!r} | Ctrl+] detach | exit closes the shell', flush=True)
     url = 'ws' + base[4:] + '/terminals/websocket/' + quote(name, safe='')
     try:
-        with connect(url, proxy=None if direct else True, additional_headers=headers,
+        sock = None
+        if endpoint != base:
+            target = urlsplit(endpoint)
+            sock = socket.create_connection((target.hostname, target.port or 80), timeout=15)
+        origin = f'http://{server.netloc}' if direct else None
+        with connect(url, sock=sock, origin=origin, proxy=None if direct else True, additional_headers=headers,
                      open_timeout=15, close_timeout=2) as ws:
             if args.command is not None:
                 return one_command(ws, args.command)
             interact(ws)
     finally:
         if args.command is not None:
-            req = Request(base + '/api/terminals/' + quote(name, safe=''),
-                          method='DELETE', headers=headers)
+            req = Request(endpoint + '/api/terminals/' + quote(name, safe=''),
+                          method='DELETE', headers=http_headers)
             try:
                 opener.open(req, timeout=8).close()
             except HTTPError as err:

@@ -106,7 +106,7 @@ Type `exit` in the remote shell to close it for all attached clients. Server idl
 | `--list` | List terminal names and activity as JSON. |
 | `-term NAME`, `--term NAME`, `--attach NAME` | Connect to an existing terminal. |
 | `-c CODE`, `--command CODE` | Run a shell expression once. |
-| `--allow-http-lan` | Permit unencrypted HTTP to a private RFC 1918 IPv4 literal. |
+| `--allow-http-lan` | Permit unencrypted HTTP to an RFC 1918 IPv4 address or a hostname whose IPv4 addresses are all private (e.g. `master.iec`). |
 | `-h`, `--help` | Show usage. |
 
 Choose one mode per invocation. Omit the mode and command to open a new interactive terminal.

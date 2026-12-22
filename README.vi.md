@@ -102,7 +102,7 @@ Gõ `exit` sẽ đóng shell cho mọi cửa sổ đang dùng chung phiên đó.
 | `--list` | Liệt kê terminal dưới dạng JSON. |
 | `-term NAME`, `--term NAME`, `--attach NAME` | Nối lại terminal theo tên. |
 | `-c CODE`, `--command CODE` | Chạy một chuỗi lệnh shell rồi thoát. |
-| `--allow-http-lan` | Cho phép HTTP với địa chỉ IPv4 riêng thuộc RFC 1918. |
+| `--allow-http-lan` | Cho phép HTTP với IPv4 riêng hoặc tên máy (ví dụ `master.iec`) có tất cả địa chỉ IPv4 thuộc RFC 1918. |
 | `-h`, `--help` | Xem trợ giúp. |
 
 Mỗi lần gọi chỉ chọn một chế độ. Bỏ qua lệnh và tùy chọn chế độ để mở terminal tương tác mới.
