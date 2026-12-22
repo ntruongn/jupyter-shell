@@ -20,27 +20,67 @@ Replace the example host with your server. Enter your API token at the hidden pr
 
 Commands run under the Jupyter terminal account. On systems with remote kernels, that may be a different machine or environment from the notebook kernel.
 
-## Install from source
+## Installation
 
-Clone the repository or extract the source ZIP. Open a terminal in the directory containing `pyproject.toml`. These commands use a virtual environment without requiring activation.
+Install Git and make sure `git --version` works in your terminal. If you use a virtual environment, activate it before running the commands below.
 
-### Windows PowerShell
+### Install directly from GitHub (recommended)
+
+**Windows (PowerShell)**
 
 ```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install .
-.\.venv\Scripts\jupyter-shell.exe --help
+py -m pip install git+https://github.com/ntruongn/jupyter-shell.git
 ```
 
-### Linux and macOS
+**Linux and macOS**
 
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install .
-.venv/bin/jupyter-shell --help
+```bash
+python3 -m pip install git+https://github.com/ntruongn/jupyter-shell.git
 ```
 
-For the shorter commands below, activate the environment with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` in Bash or Zsh. You can also keep using the executable paths above. With the same Python environment, `python -m jupyter_shell` is equivalent to `jupyter-shell`.
+### Update to the latest version
+
+Run this command in the same Python environment you used for installation. It reinstalls the latest code from GitHub even if the package version has stayed the same.
+
+```bash
+pip install --upgrade --force-reinstall git+https://github.com/ntruongn/jupyter-shell.git
+```
+
+### Install from source
+
+```bash
+git clone https://github.com/ntruongn/jupyter-shell.git
+cd jupyter-shell
+pip install .
+```
+
+### Development installation
+
+If you plan to edit the code, use an editable install in the cloned `jupyter-shell` directory in place of `pip install .`. Changes to `jupyter_shell.py` take effect the next time you run the command.
+
+```bash
+pip install -e .
+```
+
+### Verify installation
+
+```bash
+jupyter-shell --help
+```
+
+If the command is missing from your PATH, run the module with the same Python interpreter you used for installation.
+
+**Windows (PowerShell)**
+
+```powershell
+py -m jupyter_shell --help
+```
+
+**Linux and macOS**
+
+```bash
+python3 -m jupyter_shell --help
+```
 
 ## Choose the server URL
 
